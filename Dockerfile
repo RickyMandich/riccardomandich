@@ -30,6 +30,8 @@ RUN apk add --no-cache \
 WORKDIR /var/www/html
 
 COPY --from=composer-builder /app /var/www/html
+# copia immutabile: l'entrypoint la ricopia in public/build (volume condiviso con nginx)
+COPY --from=node-builder /app/public/build /opt/build-assets
 COPY --from=node-builder /app/public/build /var/www/html/public/build
 
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache

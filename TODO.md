@@ -28,3 +28,7 @@
     - gestisci la possibilità di accedere a un gruppo di 10 specifico
     - gestisci la possibilità che alla fine di un gruppo si vada direttamente al successivo
 - ad ogni risposta bisogna dare un feedback che indica con colore bootstrap success/danger se la risposta è corretta o meno e, in caso di errore, indicare qual'è la risposta corretta (basta il numero della risposta)
+
+# deploy
+- [x] immagine costruita su GitHub e scaricata dalla VM; `public/build` tolto da Git (`implementationPlan-V-buildSuGithub.md`)
+- [ ] sul server: seguire «Da fare sulla VM» del piano e verificare il primo deploy
