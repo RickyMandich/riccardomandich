@@ -25,7 +25,13 @@ Il sito risponde su <http://localhost:8001>; l'area admin dei contatti e' su <ht
 
 `docker-compose.dev.yml` e' il compose di **sviluppo**; `docker-compose.yml` e' quello di **produzione** (Traefik, rete esterna `proxy`, host `curriculum.mandich.dev`). Lo schema e' lo stesso di `unlimiteddb`; le porte (web `8001`, MariaDB `3308`) e la subnet (`172.31.0.0/24`) sono scelte per non collidere con gli altri progetti, quindi piu' progetti possono girare insieme. Non c'e' il worker: il sito non usa le code.
 
-`public/build` (asset Vite) e' committato in Git e montato sia in `app` sia in `nginx`: dopo una modifica agli asset basta `npm run build` in locale.
+`public/build` (asset Vite) non e' in Git: viene compilato nell'immagine e l'entrypoint lo copia in `public/build` a ogni avvio di `app`. In sviluppo la cartella e' condivisa anche con `nginx`, quindi dopo una modifica agli asset basta `npm run build` in locale (un riavvio di `app` rimette gli asset dell'immagine).
+
+## Produzione e deploy
+
+**Deploy.** Il push su `main` lancia `.github/workflows/deploy.yml`: il job `build` compila l'immagine su GitHub e la pubblica su `ghcr.io/rickymandich/riccardomandich` (tag `main` e `sha-<commit>`); il job `deploy` esegue via SSH (secret `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`) `/home/ubuntu/scripts/deploy-image.sh riccardomandich main` (lo script vive sul server, non nel repository). La VM non compila nulla: fa `git pull`, scarica l'immagine, `up -d` ed esegue gli hook in `deploy/` (`post-deploy.sh`: `migrate --force`, riavvio di nginx). I push che toccano solo file `.md` non fanno deploy. Se il nuovo container non diventa sano, l'immagine precedente resta disponibile con il tag `:previous`. Le notifiche sono descritte in «Test, build e notifiche». Build a mano sul server, in emergenza: `docker compose build && docker compose up -d`.
+
+In produzione gli asset stanno nel volume `build_assets` (montato in `public/build` dentro `app` e in `/var/www/build` dentro `nginx`, che li serve con `location /build/`).
 
 ## Funzionalita' custom
 
@@ -107,3 +113,9 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Test, build e notifiche
+
+- Il workflow di deploy esegue in ordine `test` (`composer test` su PHP 8.2), `build` e `deploy`: se un passo fallisce i successivi non partono.
+- `test` e `build` mandano su Telegram inizio, successo ed errore con `.github/notify.sh`. Servono i secret della repo `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` (senza, i messaggi vengono saltati).
+- Le notifiche del deploy (inizio, riuscito, fallito con vecchia versione online, sito down) le manda `~/scripts/deploy-image.sh` sul server, che legge `~/scripts/telegram.env`.
